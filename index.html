@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Làng Chài Phát Tài</title>
+<meta name="claude:search" content="Game câu cá kinh doanh 3D: nhân vật đi câu, mang cá tới quầy bán, nhặt tiền và đứng lên ô để mở khu mới, thuê người, nâng cấp.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8fcf6b; font-family: "Baloo 2", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  #cv { position: fixed; inset: 0; touch-action: none; display: block; }
+  .hud { position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; pointer-events: none; z-index: 2; }
+  .pill { position: relative; overflow: hidden; background: linear-gradient(#1f4a5ee8, #12303ee8); color: #fff; border-radius: 999px; padding: 4px 14px; font-weight: 800; font-size: 18px; line-height: 1.5; box-shadow: 0 3px 0 #0b1f28aa, inset 0 1px 0 #ffffff40, 0 4px 10px #0003; white-space: nowrap; border: 2px solid #ffffff2e; text-shadow: 0 1px 0 #0006; }
+  #money { background: linear-gradient(#36a46b, #1d6b45); font-size: 22px; padding: 2px 16px 2px 12px; min-width: 96px; text-align: center; border-color: #b8f5d270; }
+  #money::before { content: ""; display: inline-block; width: 20px; height: 13px; margin-right: 8px; background: linear-gradient(#bff2d4, #6fd39d); border: 2px solid #fff; border-radius: 3px; vertical-align: 1px; box-shadow: 0 1px 0 #0004; }
+  #money.bump { animation: bump .22s ease-out; }
+  @keyframes bump { 40% { transform: scale(1.08); } }
+  #bag { --f: 0%; background: linear-gradient(90deg, #f2a541cc var(--f), transparent var(--f)), linear-gradient(#1f4a5ee8, #12303ee8); }
+  #bag.full { background: linear-gradient(#ef5b4c, #c23a2e); animation: pulse 0.9s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 3px 0 #7a1d15, 0 0 0 4px #ef5b4c55; } }
+  #vig { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at 50% 45%, transparent 55%, #0b2a3a40 100%); }
+  .sp { flex: 1; }
+  #reset { pointer-events: auto; background: linear-gradient(#1f4a5ecc, #12303ecc); border: 2px solid #ffffff2e !important; box-shadow: 0 3px 0 #0b1f28aa; color: #fff; border: 0; border-radius: 999px; font: 700 14px "Baloo 2", sans-serif; padding: 6px 12px; cursor: pointer; }
+  #tip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(#fffdf2, #fff3cf); color: #4a3200; border: 3px solid #f2c14e; border-radius: 16px; padding: 6px 14px; font-weight: 700; font-size: 16px; max-width: min(92vw, 460px); text-align: center; pointer-events: none; z-index: 2; box-shadow: 0 3px 0 #0002; }
+  #toasts { position: fixed; top: calc(56px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; z-index: 3; }
+  .toast { background: linear-gradient(#fffdf2, #fff1c9); color: #4a3200; border: 2px solid #f2c14e; border-radius: 14px; padding: 4px 16px; font-weight: 800; font-size: 16px; box-shadow: 0 3px 0 #0002, 0 4px 12px #0003; animation: tin .3s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes tin { from { opacity: 0; transform: translateY(-10px) scale(.85); } }
+  .ov { position: fixed; inset: 0; background: #0006; display: flex; align-items: center; justify-content: center; z-index: 5; }
+  .ov[hidden] { display: none; }
+  .box { background: #fffbe8; border: 4px solid #f2c14e; border-radius: 20px; padding: 18px 20px; width: min(88vw, 380px); text-align: center; color: #3a2a00; }
+  .box h2 { margin: 0 0 6px; font-size: 24px; }
+  .box p { margin: 0 0 14px; font-size: 17px; line-height: 1.4; }
+  .box button { font: 800 18px "Baloo 2", sans-serif; border: 0; border-radius: 14px; padding: 8px 22px; margin: 0 4px; cursor: pointer; background: #3fb68b; color: #fff; box-shadow: 0 3px 0 #2a7a55; }
+  .gift { margin-top: 12px; } .box button.link { background: none; box-shadow: none; color: #8a6d2c; font-size: 14px; padding: 2px 6px; text-decoration: underline; } #giftRow { margin-top: 6px; display: flex; gap: 6px; justify-content: center; } #giftRow[hidden] { display: none; } #giftIn { font: 700 16px "Baloo 2", sans-serif; width: 150px; padding: 6px 10px; border: 2px solid #f2c14e; border-radius: 12px; text-transform: uppercase; } #giftRow button { font-size: 16px; padding: 6px 14px; margin: 0; }
+  .box button.no { background: #c9b48a; box-shadow: 0 3px 0 #8f7a50; }
+  @media (max-width: 420px) { .pill { font-size: 15px; padding: 3px 10px; } #money { font-size: 19px; min-width: 80px; } #tip { font-size: 15px; } }
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Bãi biển làng chài"></canvas>
+<div id="vig"></div>
+<div class="hud">
+  <div class="pill" id="money">0K</div>
+  <div class="pill" id="bag">Giỏ 0/5</div>
+  <div class="sp"></div>
+  <div class="pill" id="isle">Đảo 1</div>
+  <button id="reset" type="button">Chơi lại</button>
+</div>
+<div id="toasts"></div>
+<div id="tip" hidden></div>
+<div class="ov" id="modal" hidden><div class="box"><h2 id="mT"></h2><p id="mB"></p><button id="mOk" type="button">Chơi tiếp</button></div></div>
+<div class="ov" id="confirm" hidden><div class="box"><h2>Chơi lại từ đầu?</h2><p>Toàn bộ tiền và những gì đã mở sẽ mất.</p><button id="cYes" type="button">Chơi lại</button><button id="cNo" class="no" type="button">Thôi</button><div class="gift"><button id="giftOpen" class="link" type="button">Có mã quà?</button><div id="giftRow" hidden><input id="giftIn" type="text" autocomplete="off" autocapitalize="characters" placeholder="Nhập mã" aria-label="Mã quà"><button id="giftGo" type="button">Dùng</button></div></div></div></div>
+<script src="game.js"></script>
+<script src="view.js"></script>
+</body>
+</html>
