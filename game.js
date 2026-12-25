@@ -1169,6 +1169,24 @@ function load(d) {
 addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
+// ================= mở kênh của tác giả =================
+// Tính theo giây chơi thật (tab bị ẩn thì không đếm), mỗi link mở một lần cho mỗi lượt vào trang.
+// Trình duyệt chỉ cho mở tab mới khi người chơi vừa chạm hay nhấn phím, nên tới giờ thì chờ thao tác gần nhất.
+const LINKS = [
+  { at: 20, url: 'https://www.tiktok.com/@gauconxauxi0301' },
+  { at: 30, url: 'https://www.youtube.com/@kaiwin9931?sub_confirmation=1' },
+];
+let linkTries = 0, linkTryAt = -1e9;
+function openDueLink() {
+  const L = LINKS[0], now = performance.now();
+  if (!L || T < L.at || now - linkTryAt < 700) return;
+  linkTryAt = now;
+  const w = window.open(L.url, '_blank');
+  if (w) try { w.opener = null; } catch (e) {}
+  if (w || ++linkTries >= 3) { LINKS.shift(); linkTries = 0; } // bị chặn quá 3 lần thì thôi, không làm phiền mãi
+}
+for (const ev of ['click', 'touchend', 'keydown']) addEventListener(ev, openDueLink, true);
+
 // ================= vòng lặp =================
 let last = performance.now(), saveT = 0, autoRate = 0, autoT = 0;
 function loop(now) {
@@ -1179,6 +1197,7 @@ function loop(now) {
   autoT += dt; if (autoT > 10) { autoRate = autoRate * 0.6 + (S.auto / autoT) * 0.4; S.rate = autoRate; S.auto = 0; autoT = 0; }
   saveT += dt; if (saveT > 3) { saveT = 0; save(); }
   render(); hud();
+  if (LINKS.length && T >= LINKS[0].at && navigator.userActivation?.isActive) openDueLink();
   requestAnimationFrame(loop);
 }
 function start(data) {
