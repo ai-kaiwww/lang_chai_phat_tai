@@ -1,0 +1,12 @@
+{
+  "name": "lang-chai-phat-tai-view",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild view.js --bundle --minify --format=iife --charset=utf8 --target=es2020 --legal-comments=eof --outfile=../view.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.187.0"
+  }
+}

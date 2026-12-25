@@ -419,7 +419,7 @@ function fmt(k) { // đơn vị: nghìn đồng
   if (x < 1e9) return trim(x / 1e6) + ' tỷ';
   return trim(x / 1e9) + ' nghìn tỷ';
 }
-const trim = y => (y >= 100 ? y.toFixed(0) : y.toFixed(y >= 10 ? 1 : 2)).replace(/\.?0+$/, '').replace('.', ',');
+const trim = y => (y >= 100 ? y.toFixed(0) : y.toFixed(y >= 10 ? 1 : 2).replace(/\.?0+$/, '')).replace('.', ',');
 function toast(t, ms = 2600) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; $('toasts').appendChild(el); setTimeout(() => el.remove(), ms); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); }
 function earn(k, x, y, auto) {
   S.money += k; S.earned += k; if (auto) S.auto += k;
@@ -794,10 +794,12 @@ function target() {
 }
 
 // ================= vẽ =================
-let W = 0, H = 0, DPR = 1, sc = 40, camX = 11, camY = 9, T = 0;
+let flat = true, W = 0, H = 0, DPR = 1, sc = 40, camX = 11, camY = 9, T = 0;
 function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
-  cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  // có bản 3D thì lớp này chỉ để nhận chạm: thu về 1 điểm ảnh, trong suốt, trình duyệt khỏi phải ghép cả màn hình
+  flat = !(window.__view && window.__view.ok);
+  cv.width = flat ? W * DPR : 1; cv.height = flat ? H * DPR : 1; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.style.opacity = flat ? '' : '0';
   sc = Math.max(30, Math.min(60, Math.min(W / 10.5, H / 14)));
 }
 const sx = x => (x - camX) * sc + W / 2, sy = y => (y - camY) * sc + H / 2;
@@ -1032,13 +1034,26 @@ function drawJoy() {
     ctx.fillStyle = '#ffffffdd'; ctx.beginPath(); ctx.arc(joy.ox + jx, joy.oy + jy, 24, 0, 7); ctx.fill();
   }
 }
+// cần điều khiển trong bản 3D: hai thẻ div di chuyển bằng transform
+let joyEl = null;
+function drawJoyDom() {
+  if (!joyEl) {
+    joyEl = document.createElement('div'); joyEl.id = 'joy'; joyEl.hidden = true; joyEl.appendChild(document.createElement('i')); document.body.appendChild(joyEl);
+  }
+  const on = !!(joy && joy.active);
+  if (joyEl.hidden === on) joyEl.hidden = !on;
+  if (!on) return;
+  let jx = joy.cx - joy.ox, jy = joy.cy - joy.oy; const m = Math.hypot(jx, jy); if (m > 40) { jx *= 40 / m; jy *= 40 / m; }
+  joyEl.style.transform = `translate(${joy.ox}px,${joy.oy}px)`; joyEl.firstChild.style.transform = `translate(${jx}px,${jy}px)`;
+}
 let lastDt = 0;
 function render() {
   if (window.__view && window.__view.ok) {
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (flat) resize();
     try { window.__view.render(lastDt, T); } catch (e) { window.__view.ok = false; console.error(e); }
-    drawJoy(); return;
+    drawJoyDom(); return;
   }
+  if (!flat) { resize(); for (const el of [joyEl, $('gl'), $('ov3d')]) if (el) el.style.display = 'none'; } // 3D hỏng giữa chừng: quay về bản 2D
   // camera
   const viewW = W / sc, viewH = H / sc;
   let tx = player.x, ty = player.y - 1.2;
@@ -1100,13 +1115,15 @@ function rod(hx, hy, tx, ty, p) {
 }
 
 // ================= giao diện chữ =================
+const HUD = { money: $('money'), bag: $('bag'), isle: $('isle'), tip: $('tip') }, shown = {};
+const setText = (k, t) => shown[k] !== t && (HUD[k].textContent = shown[k] = t, true); // chỉ đụng vào trang khi chữ đổi
 function hud() {
-  const m = fmt(S.money); if ($('money').textContent !== m) { $('money').textContent = m; const el = $('money'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
-  const c = `Giỏ ${S.stack.length}/${cap()}`; if ($('bag').textContent !== c) $('bag').textContent = c;
-  const fr = Math.min(1, S.stack.length / cap()); if ($('bag')._fr !== fr) { $('bag')._fr = fr; $('bag').style.setProperty('--f', (fr * 100).toFixed(1) + '%'); $('bag').classList.toggle('full', fr >= 1); }
-  const l = `Đảo ${S.L + 1}`; if ($('isle').textContent !== l) $('isle').textContent = l;
+  if (setText('money', fmt(S.money))) { const now = performance.now(); if (now - (shown.bumpAt || 0) > 220) { shown.bumpAt = now; HUD.money.getAnimations?.().forEach(a => a.cancel()); HUD.money.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }); } }
+  setText('bag', `Giỏ ${S.stack.length}/${cap()}`);
+  const fr = Math.min(1, S.stack.length / cap()); if (shown.fr !== fr) { shown.fr = fr; HUD.bag.style.setProperty('--f', (fr * 100).toFixed(1) + '%'); HUD.bag.classList.toggle('full', fr >= 1); }
+  setText('isle', `Đảo ${S.L + 1}`);
   const tip = S.tut === 0 ? ISLE.tips[0] : S.tut === 1 ? ISLE.tips[1] : S.tut === 2 ? 'Khách trả tiền ở cạnh sạp. Đi qua để nhặt tiền.' : S.tut === 3 ? 'Đứng lên ô có giá để trả tiền mở thêm.' : '';
-  if ($('tip').textContent !== tip) { $('tip').textContent = tip; $('tip').hidden = !tip; }
+  if (setText('tip', tip)) HUD.tip.hidden = !tip;
   if (S.tut === 3 && Object.keys(S.done).length >= 1) S.tut = 4;
 }
 function showModal(t, b) { $('mT').textContent = t; $('mB').textContent = b; $('modal').hidden = false; $('mOk').focus(); }
