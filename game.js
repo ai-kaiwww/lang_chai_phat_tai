@@ -1170,20 +1170,25 @@ addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
 // ================= mở kênh của tác giả =================
-// Tính theo giây chơi thật (tab bị ẩn thì không đếm), mỗi link mở một lần cho mỗi lượt vào trang.
-// Trình duyệt chỉ cho mở tab mới khi người chơi vừa chạm hay nhấn phím, nên tới giờ thì chờ thao tác gần nhất.
+// Vào game là mở lần lượt các link, sau đó cứ LINK_EVERY giây chơi thật lại mở một lượt (tab bị ẩn thì không đếm).
+// Trình duyệt chỉ cho mở một tab cho mỗi lần chạm hay nhấn phím, nên mỗi thao tác mở một link.
 const LINKS = [
-  { at: 20, url: 'https://www.tiktok.com/@gauconxauxi0301' },
-  { at: 30, url: 'https://www.youtube.com/@kaiwin9931?sub_confirmation=1' },
+  'https://www.youtube.com/@kaiwin9931?sub_confirmation=1',
+  'https://www.tiktok.com/@peak95168/video/7723895267388378386',
 ];
-let linkTries = 0, linkTryAt = -1e9;
+const LINK_EVERY = 120;
+let linkQueue = LINKS.slice(), linkNext = LINK_EVERY, linkTries = 0, linkTryAt = -1e9;
+function linkClock() {
+  if (T >= linkNext) { linkNext = T + LINK_EVERY; linkQueue = LINKS.slice(); linkTries = 0; }
+  if (linkQueue.length && navigator.userActivation?.isActive) openDueLink();
+}
 function openDueLink() {
-  const L = LINKS[0], now = performance.now();
-  if (!L || T < L.at || now - linkTryAt < 700) return;
+  const now = performance.now();
+  if (!linkQueue.length || now - linkTryAt < 700) return;
   linkTryAt = now;
-  const w = window.open(L.url, '_blank');
+  const w = window.open(linkQueue[0], '_blank');
   if (w) try { w.opener = null; } catch (e) {}
-  if (w || ++linkTries >= 3) { LINKS.shift(); linkTries = 0; } // bị chặn quá 3 lần thì thôi, không làm phiền mãi
+  if (w || ++linkTries >= 3) { linkQueue.shift(); linkTries = 0; } // bị chặn 3 lần thì bỏ qua, chờ lượt sau
 }
 for (const ev of ['click', 'touchend', 'keydown']) addEventListener(ev, openDueLink, true);
 
@@ -1197,7 +1202,7 @@ function loop(now) {
   autoT += dt; if (autoT > 10) { autoRate = autoRate * 0.6 + (S.auto / autoT) * 0.4; S.rate = autoRate; S.auto = 0; autoT = 0; }
   saveT += dt; if (saveT > 3) { saveT = 0; save(); }
   render(); hud();
-  if (LINKS.length && T >= LINKS[0].at && navigator.userActivation?.isActive) openDueLink();
+  linkClock();
   requestAnimationFrame(loop);
 }
 function start(data) {
